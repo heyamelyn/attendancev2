@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corporate Devotions — screens</title>
+<meta name="theme-color" content="#E4EBE6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14202A; --soft:#4A5C69; --wash:#E4EBE6; --line:#C9D7D0; --pine:#1F5C4A;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --display:"Instrument Serif",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--wash);color:var(--ink);font-family:var(--body);
+  display:flex;flex-direction:column;align-items:center;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+
+header{text-align:center;margin-bottom:12px;flex:none}
+header h1{font-family:var(--display);font-weight:400;font-size:23px;margin:0 0 3px}
+header p{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--soft);margin:0}
+
+/* stage */
+.stage{
+  flex:1;width:100%;max-width:420px;display:flex;align-items:center;
+  justify-content:center;position:relative;min-height:0;touch-action:pan-y;
+}
+.frame{
+  max-height:100%;max-width:100%;border-radius:20px;overflow:hidden;
+  border:1px solid var(--line);background:#fff;
+  box-shadow:0 14px 40px rgba(20,32,42,.12);
+  display:flex;
+}
+.frame img{display:block;max-height:100%;max-width:100%;width:auto;height:auto;
+  object-fit:contain;user-select:none;-webkit-user-drag:none}
+
+/* tap zones — invisible, generous */
+.tap{position:absolute;top:0;bottom:0;width:34%;cursor:pointer;background:transparent;
+  border:none;padding:0;-webkit-tap-highlight-color:transparent}
+.tap.prev{left:-6%}
+.tap.next{right:-6%}
+
+/* controls */
+.bar{flex:none;width:100%;max-width:420px;margin-top:14px;text-align:center}
+.cap{font-size:14px;font-weight:500;margin:0 0 3px;min-height:20px}
+.count{font-family:var(--mono);font-size:11px;color:var(--soft);margin:0 0 12px}
+.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.dots button{width:7px;height:7px;padding:0;border:none;border-radius:50%;
+  background:var(--line);cursor:pointer;transition:background .15s,transform .15s}
+.dots button[aria-current="true"]{background:var(--pine);transform:scale(1.35)}
+.arrows{display:flex;gap:10px;justify-content:center}
+.arrows button{
+  font-family:var(--body);font-size:14px;font-weight:500;padding:11px 22px;
+  border-radius:9px;border:1px solid var(--line);background:transparent;
+  color:var(--pine);cursor:pointer;min-width:104px;
+}
+.arrows button:hover:not(:disabled){background:#F1F7F4}
+.arrows button:disabled{opacity:.34;cursor:default}
+button:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.hint{font-size:11.5px;color:var(--soft);margin:10px 0 0}
+@media (max-width:520px){ .hint{display:none} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Corporate Devotions</h1>
+  <p>RSVP &amp; attendance</p>
+</header>
+
+<div class="stage" id="stage">
+  <button class="tap prev" id="tapPrev" aria-label="Previous screen"></button>
+  <div class="frame"><img id="shot" alt=""></div>
+  <button class="tap next" id="tapNext" aria-label="Next screen"></button>
+</div>
+
+<div class="bar">
+  <p class="cap" id="cap"></p>
+  <p class="count" id="count"></p>
+  <div class="dots" id="dots"></div>
+  <div class="arrows">
+    <button id="prev">← Back</button>
+    <button id="next">Next →</button>
+  </div>
+  <p class="hint">Swipe, use ← → keys, or tap the sides of the image</p>
+</div>
+
+<script>
+const SCREENS = [
+  ["01-outlook-email",       "The Outlook email"],
+  ["02a-rsvp-email",         "RSVP — email first"],
+  ["02b-rsvp-questions",     "RSVP — the two questions"],
+  ["03-thank-you",           "Thank you + add to calendar"],
+  ["04-calendar-event",      "The calendar event"],
+  ["05-lock-screen-alert",   "15 minutes before"],
+  ["06-checkin-recognised",  "Check in — one tap"],
+  ["07-checkin-email",       "Check in — new device"],
+  ["08-walkin-question",     "Walk-in"],
+  ["09-confirmed",           "Marked present"],
+  ["10-not-open-yet",        "Before the window opens"],
+  ["11-closed",              "After the window closes"],
+  ["12-venue-poster",        "Poster for the door"],
+  ["13-organiser",           "Organiser view"],
+];
+
+const img   = document.getElementById('shot');
+const cap   = document.getElementById('cap');
+const count = document.getElementById('count');
+const dots  = document.getElementById('dots');
+const prev  = document.getElementById('prev');
+const next  = document.getElementById('next');
+
+let i = 0;
+
+// Build the dots once.
+SCREENS.forEach((s, n) => {
+  const b = document.createElement('button');
+  b.setAttribute('aria-label', s[1]);
+  b.addEventListener('click', () => show(n));
+  dots.appendChild(b);
+});
+
+function show(n){
+  i = Math.max(0, Math.min(SCREENS.length - 1, n));
+  const [file, title] = SCREENS[i];
+  img.src = `screens/${file}.png`;
+  img.alt = title;
+  cap.textContent = title;
+  count.textContent = `${i + 1} of ${SCREENS.length}`;
+  [...dots.children].forEach((d, n2) =>
+    d.setAttribute('aria-current', n2 === i ? 'true' : 'false'));
+  prev.disabled = i === 0;
+  next.disabled = i === SCREENS.length - 1;
+  preload(i + 1); preload(i - 1);
+  if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+}
+
+function preload(n){
+  if (n < 0 || n >= SCREENS.length) return;
+  new Image().src = `screens/${SCREENS[n][0]}.png`;
+}
+
+const go = d => show(i + d);
+prev.addEventListener('click', () => go(-1));
+next.addEventListener('click', () => go(1));
+document.getElementById('tapPrev').addEventListener('click', () => go(-1));
+document.getElementById('tapNext').addEventListener('click', () => go(1));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft')  go(-1);
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End')  show(SCREENS.length - 1);
+});
+
+// Swipe. Horizontal only, so vertical scrolling still works.
+let x0 = null, y0 = null;
+const stage = document.getElementById('stage');
+stage.addEventListener('touchstart', e => {
+  x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+}, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (x0 === null) return;
+  const dx = e.changedTouches[0].clientX - x0;
+  const dy = e.changedTouches[0].clientY - y0;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  x0 = y0 = null;
+}, { passive: true });
+
+// Deep link: #3 opens the third screen, so you can share one slide.
+const start = parseInt((location.hash || '').replace('#', ''), 10);
+show(Number.isFinite(start) && start > 0 ? start - 1 : 0);
+</script>
+</body>
+</html>
